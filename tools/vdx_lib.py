@@ -718,6 +718,180 @@ def _actor_xml(s: Shape, sid: int) -> str:
         </Shape>'''
 
 
-def export(d: Drawing, vdx_path: str, png_path: str) -> None:
+# ---------- draw.io / diagrams.net ----------
+
+DRAWIO_SCALE = 100  # px per inch
+
+
+def _mx_text(text: str) -> str:
+    return esc(text or "").replace("\n", "&lt;br&gt;")
+
+
+def _mx_align(s: Shape) -> str:
+    ha = {"left": "left", "center": "center", "right": "right"}.get(s.align, "center")
+    va = {"top": "top", "middle": "middle", "bottom": "bottom"}.get(s.valign, "middle")
+    return f"align={ha};verticalAlign={va};"
+
+
+def _mx_font(s: Shape) -> str:
+    size = max(8, int(round(s.font_pt or 10)))
+    style = 1 if s.bold else 0
+    color = (s.text_color or "#000000").replace("#", "")
+    return f"fontFamily=Arial;fontSize={size};fontStyle={style};fontColor=#{color};"
+
+
+def _to_drawio_xy(d: Drawing, x: float, y: float):
+    return x * DRAWIO_SCALE, (d.height - y) * DRAWIO_SCALE
+
+
+def drawing_to_diagram_xml(d: Drawing, page_id: str, name: str) -> str:
+    pw, ph = int(d.width * DRAWIO_SCALE), int(d.height * DRAWIO_SCALE)
+    cells = ['        <mxCell id="0"/>', '        <mxCell id="1" parent="0"/>']
+    cid = 2
+
+    def nid():
+        nonlocal cid
+        i = str(cid)
+        cid += 1
+        return i
+
+    for s in d.shapes:
+        if s.kind == "line":
+            x1, y1 = _to_drawio_xy(d, s.extra["x1"], s.extra["y1"])
+            x2, y2 = _to_drawio_xy(d, s.extra["x2"], s.extra["y2"])
+            end_a = "classic" if s.end_arrow else "none"
+            begin_a = "classic" if s.begin_arrow else "none"
+            dash = "dashed=1;dashPattern=8 8;" if s.dashed else ""
+            color = (s.line or "#000000").replace("#", "")
+            label = _mx_text(s.text)
+            i = nid()
+            cells.append(
+                f'        <mxCell id="{i}" value="{label}" '
+                f'style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;'
+                f'endArrow={end_a};startArrow={begin_a};strokeColor=#{color};strokeWidth={max(1, int(s.lw))};'
+                f'{dash}{_mx_font(s)}labelBackgroundColor=#F7F9FB;" edge="1" parent="1">'
+                f'<mxGeometry relative="1" as="geometry">'
+                f'<mxPoint x="{x1:.1f}" y="{y1:.1f}" as="sourcePoint"/>'
+                f'<mxPoint x="{x2:.1f}" y="{y2:.1f}" as="targetPoint"/>'
+                f"</mxGeometry></mxCell>"
+            )
+            continue
+
+        dx = s.x * DRAWIO_SCALE
+        dy = (d.height - s.y - s.h) * DRAWIO_SCALE
+        dw, dh = s.w * DRAWIO_SCALE, s.h * DRAWIO_SCALE
+        fill = (s.fill or "#FFFFFF").replace("#", "")
+        stroke = (s.line or "#000000").replace("#", "")
+        i = nid()
+
+        if s.kind == "table":
+            attrs = s.extra.get("attrs") or []
+            header = (s.extra.get("header") or s.fill or "#1F618D").replace("#", "")
+            rows = "".join(f"&lt;div style=&quot;padding:3px 8px;border-top:1px solid #D5D8DC;text-align:left;color:#1B2631;&quot;&gt;{_mx_text(a)}&lt;/div&gt;" for a in attrs)
+            val = (
+                f"&lt;div style=&quot;background:#{header};color:#ffffff;padding:8px;font-weight:bold;&quot;&gt;"
+                f"{_mx_text(s.text)}&lt;/div&gt;{rows}"
+            )
+            cells.append(
+                f'        <mxCell id="{i}" value="{val}" '
+                f'style="rounded=0;whiteSpace=wrap;html=1;overflow=fill;fillColor=#FBFCFC;'
+                f'strokeColor=#1B2631;strokeWidth=1;align=left;verticalAlign=top;spacing=0;" '
+                f'vertex="1" parent="1">'
+                f'<mxGeometry x="{dx:.1f}" y="{dy:.1f}" width="{dw:.1f}" height="{dh:.1f}" as="geometry"/>'
+                f"</mxCell>"
+            )
+            continue
+
+        if s.kind == "text":
+            style = (
+                f"text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;"
+                f"{_mx_align(s)}{_mx_font(s)}"
+            )
+            cells.append(
+                f'        <mxCell id="{i}" value="{_mx_text(s.text)}" style="{style}" vertex="1" parent="1">'
+                f'<mxGeometry x="{dx:.1f}" y="{dy:.1f}" width="{dw:.1f}" height="{dh:.1f}" as="geometry"/>'
+                f"</mxCell>"
+            )
+            continue
+
+        if s.kind == "actor":
+            style = (
+                "shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;"
+                "outlineConnect=0;fillColor=#FFFFFF;"
+                f"strokeColor=#{stroke};strokeWidth=2;{_mx_font(s)}"
+            )
+            cells.append(
+                f'        <mxCell id="{i}" value="{_mx_text(s.text)}" style="{style}" vertex="1" parent="1">'
+                f'<mxGeometry x="{dx:.1f}" y="{dy:.1f}" width="{dw:.1f}" height="{dh:.1f}" as="geometry"/>'
+                f"</mxCell>"
+            )
+            continue
+
+        shape_style = {
+            "rect": "rounded=0;",
+            "rrect": "rounded=1;arcSize=12;",
+            "ellipse": "ellipse;",
+            "diamond": "rhombus;",
+            "hex": "shape=hexagon;perimeter=hexagonPerimeter2;",
+            "store": "shape=partialRectangle;top=0;bottom=0;fillColor=#{fill};".format(fill=fill),
+        }.get(s.kind, "rounded=0;")
+        no_fill = "fillColor=none;" if s.kind == "store" else f"fillColor=#{fill};"
+        if s.kind == "store":
+            no_fill = f"fillColor=#{fill};"
+        stroke_w = 0 if s.lw == 0 else max(1, int(s.lw))
+        style = (
+            f"{shape_style}whiteSpace=wrap;html=1;{no_fill}strokeColor=#{stroke};"
+            f"strokeWidth={stroke_w};{_mx_align(s)}{_mx_font(s)}"
+        )
+        cells.append(
+            f'        <mxCell id="{i}" value="{_mx_text(s.text)}" style="{style}" vertex="1" parent="1">'
+            f'<mxGeometry x="{dx:.1f}" y="{dy:.1f}" width="{dw:.1f}" height="{dh:.1f}" as="geometry"/>'
+            f"</mxCell>"
+        )
+
+    inner = "\n".join(cells)
+    return (
+        f'  <diagram id="{page_id}" name="{esc(name)}">\n'
+        f'    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" '
+        f'connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="{pw}" pageHeight="{ph}" '
+        f'math="0" shadow="0">\n'
+        f"      <root>\n{inner}\n      </root>\n"
+        f"    </mxGraphModel>\n"
+        f"  </diagram>"
+    )
+
+
+def save_drawio(d: Drawing, path: str) -> None:
+    page = drawing_to_diagram_xml(d, "page1", d.title)
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<mxfile host="app.diagrams.net" agent="ИС Автопрокат" version="22.1.0" type="device" pages="1">\n'
+        f"{page}\n"
+        "</mxfile>\n"
+    )
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(xml)
+
+
+def save_mxfile(pages: List[tuple], path: str) -> None:
+    """pages: list of (Drawing, tab_name)."""
+    parts = []
+    for i, (dr, name) in enumerate(pages, 1):
+        parts.append(drawing_to_diagram_xml(dr, f"p{i}", name))
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<mxfile host="app.diagrams.net" agent="ИС Автопрокат" version="22.1.0" type="device" pages="{len(pages)}">\n'
+        + "\n".join(parts)
+        + "\n</mxfile>\n"
+    )
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(xml)
+
+
+def export(d: Drawing, vdx_path: str, png_path: str, drawio_path: str | None = None) -> None:
     save_vdx(d, vdx_path)
     save_png(d, png_path)
+    if drawio_path:
+        save_drawio(d, drawio_path)

@@ -1,38 +1,52 @@
-# ИС «Автопрокат» — экзамен: анализ, ТЗ и диаграммы Visio 2010
+# ИС «Автопрокат» — экзамен: анализ, ТЗ и диаграммы
 
-Тема: **прокат автомобилей**. Файлы открываются в **Microsoft Visio 2010** как XML-рисунок (`.vdx`).
+Тема: **прокат автомобилей**.
+
+Диаграммы лежат в двух форматах:
+
+1. **draw.io / diagrams.net** (оранжевое приложение с тремя кубами) — папка `drawio/`
+2. **Microsoft Visio 2010** — папка `visio/` (`.vdx`)
+
+## Как открыть в draw.io (рекомендуется)
+
+Самый удобный файл: **`drawio/Avtoprokat_vse_diagrammy.drawio`** — все листы во вкладках.
+
+- В браузере: https://app.diagrams.net → **Open existing diagram** → Device → выбрать `.drawio`
+- В приложении draw.io Desktop: **File → Open**
+- В VS Code / Cursor: расширение *Draw.io Integration*, открыть файл как схему
+
+Отдельные листы: `drawio/01_….drawio` … `drawio/11_….drawio`.
+
+Печать: File → Export as → PDF / PNG. Для Word: скопировать лист или вставить PNG из `preview/`.
 
 ## Как открыть в Visio 2010
 
-1. Запустите Microsoft Visio 2010.
-2. **Файл → Открыть**.
-3. Тип файлов: **XML-рисунок (*.vdx)** / *Visio XML Drawing*.
-4. Выберите нужный файл из папки `visio`.
-5. При необходимости: **Файл → Сохранить как → Рисунок Visio (*.vsd)** — так удобнее сдавать на компьютере кафедры.
-
-Листы уже в альбомной ориентации (примерно A3). Фигуры можно двигать, менять шрифт (Arial), печатать.
-
-Превью тех же схем (если Visio нет под рукой): папка `preview/*.png`.
+1. **Файл → Открыть**.
+2. Тип файлов: **XML-рисунок (*.vdx)**.
+3. Файл из папки `visio`.
+4. При сдаче: **Сохранить как → Рисунок Visio (*.vsd)**.
 
 ## Состав (как на слайде экзамена)
 
-| № | Что требуется | Файл |
-|---|----------------|------|
-| 1 | Анализ предметной области | `docs/01_Analiz_predmetnoy_oblasti_Avtoprokat.docx` |
-| 2 | Техническое задание | `docs/02_Tehnicheskoe_zadanie_Avtoprokat.docx` |
-| 3 | SADT / IDEF0 контекст A-0 | `visio/01_SADT_A-0_kontekst.vdx` |
-| 3 | SADT декомпозиция A0 | `visio/02_SADT_A0_dekompozitsiya.vdx` |
-| 3 | DFD контекст | `visio/03_DFD_kontekst.vdx` |
-| 3 | DFD уровень 1 | `visio/04_DFD_uroven1.vdx` |
-| 3 | Диаграмма базы данных (ER/IE) | `visio/05_ER_baza_dannyh.vdx` |
-| 3 | EPS / EPC | `visio/06_EPC_vydacha_avto.vdx` |
-| 4 | UML прецеденты | `visio/07_UML_pretsedenty.vdx` |
-| 4 | UML деятельность | `visio/08_UML_deyatelnost.vdx` |
-| 4 | UML последовательность | `visio/09_UML_posledovatelnost.vdx` |
-| 4 | UML классы (дополнительно) | `visio/10_UML_klassy.vdx` |
-| 4 | UML состояния (дополнительно) | `visio/11_UML_sostoyaniya.vdx` |
+| № | Что требуется | draw.io | Visio |
+|---|----------------|---------|--------|
+| 1 | Анализ предметной области | `docs/01_Analiz_predmetnoy_oblasti_Avtoprokat.docx` | |
+| 2 | Техническое задание | `docs/02_Tehnicheskoe_zadanie_Avtoprokat.docx` | |
+| 3 | SADT / IDEF0 контекст A-0 | `drawio/01_SADT_A-0_kontekst.drawio` | `visio/01_….vdx` |
+| 3 | SADT декомпозиция A0 | `drawio/02_SADT_A0_dekompozitsiya.drawio` | `visio/02_….vdx` |
+| 3 | DFD контекст | `drawio/03_DFD_kontekst.drawio` | `visio/03_….vdx` |
+| 3 | DFD уровень 1 | `drawio/04_DFD_uroven1.drawio` | `visio/04_….vdx` |
+| 3 | Диаграмма базы данных | `drawio/05_ER_baza_dannyh.drawio` | `visio/05_….vdx` |
+| 3 | EPS / EPC | `drawio/06_EPC_vydacha_avto.drawio` | `visio/06_….vdx` |
+| 4 | UML прецеденты | `drawio/07_UML_pretsedenty.drawio` | `visio/07_….vdx` |
+| 4 | UML деятельность | `drawio/08_UML_deyatelnost.drawio` | `visio/08_….vdx` |
+| 4 | UML последовательность | `drawio/09_UML_posledovatelnost.drawio` | `visio/09_….vdx` |
+| 4 | UML классы (дополнительно) | `drawio/10_UML_klassy.drawio` | `visio/10_….vdx` |
+| 4 | UML состояния (дополнительно) | `drawio/11_UML_sostoyaniya.drawio` | `visio/11_….vdx` |
 
-Пункты 4 «классы» и «переходы состояний» на слайде не выделены — файлы всё равно положены, чтобы был полный комплект UML.
+Все схемы одним файлом: `drawio/Avtoprokat_vse_diagrammy.drawio`.
+
+Превью: `preview/*.png`.
 
 ## Пересборка
 

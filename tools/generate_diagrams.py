@@ -6,11 +6,12 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from vdx_lib import Drawing, export
+from vdx_lib import Drawing, export, save_mxfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 VDX = os.path.join(ROOT, "visio")
 PNG = os.path.join(ROOT, "preview")
+DRAWIO = os.path.join(ROOT, "drawio")
 
 
 def header(d: Drawing, title: str, subtitle: str = ""):
@@ -797,15 +798,37 @@ DIAGRAMS = [
 ]
 
 
+TAB_NAMES = [
+    "1 SADT A-0",
+    "2 SADT A0",
+    "3 DFD контекст",
+    "4 DFD уровень 1",
+    "5 База данных",
+    "6 EPS / EPC",
+    "7 UML прецеденты",
+    "8 UML деятельность",
+    "9 UML последовательность",
+    "10 UML классы",
+    "11 UML состояния",
+]
+
+
 def main():
     os.makedirs(VDX, exist_ok=True)
     os.makedirs(PNG, exist_ok=True)
-    for name, fn in DIAGRAMS:
+    os.makedirs(DRAWIO, exist_ok=True)
+    pages = []
+    for (name, fn), tab in zip(DIAGRAMS, TAB_NAMES):
         dr = fn()
         vdx = os.path.join(VDX, name + ".vdx")
         png = os.path.join(PNG, name + ".png")
-        export(dr, vdx, png)
+        dio = os.path.join(DRAWIO, name + ".drawio")
+        export(dr, vdx, png, dio)
+        pages.append((dr, tab))
         print("OK", name)
+    combined = os.path.join(DRAWIO, "Avtoprokat_vse_diagrammy.drawio")
+    save_mxfile(pages, combined)
+    print("OK", combined)
 
 
 if __name__ == "__main__":
